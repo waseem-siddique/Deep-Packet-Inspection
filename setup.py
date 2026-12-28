@@ -23,6 +23,9 @@ setup(
         "scapy>=2.5.0,<3",
         "flask>=3.0.0",
         "flask-socketio>=5.3.0",
+        # simple-websocket 1.3+ uses PEP 604 annotations evaluated at runtime,
+        # which fail on Python < 3.10 despite its declared >=3.6 support.
+        "simple-websocket>=0.10.0,<1.3; python_version < '3.10'",
         "pyyaml>=6.0",
         "waitress>=2.4.0",
     ],
