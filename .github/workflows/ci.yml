@@ -31,48 +31,9 @@ jobs:
           python -m pip install --upgrade pip
           python -m pip install -e '.[dev]'
       - name: Run tests with coverage
-        id: test
         run: >-
           pytest tests/ -v --tb=short --junitxml=test-results.xml
           --cov=dpi --cov-report=term --cov-report=xml
-      - name: Annotate test failures
-        if: failure() && steps.test.outcome == 'failure'
-        run: |
-          python - <<'PY'
-          import xml.etree.ElementTree as ET
-
-
-          def escape(value, property_value=False):
-              value = str(value or "")
-              value = value.replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")
-              if property_value:
-                  value = value.replace(":", "%3A").replace(",", "%2C")
-              return value
-
-
-          try:
-              root = ET.parse("test-results.xml").getroot()
-          except Exception as exc:
-              print(f"::error title=Test runner failed::{escape(exc)}")
-              raise SystemExit(0)
-
-          for case in root.iter("testcase"):
-              for child in list(case):
-                  if child.tag not in {"failure", "error"}:
-                      continue
-                  detail = " ".join((child.text or "").split())[-1000:]
-                  message = " ".join((child.get("message") or detail).split())[-1000:]
-                  location = ""
-                  if case.get("file"):
-                      location += f"file={escape(case.get('file'), True)},"
-                  if case.get("line"):
-                      location += f"line={escape(case.get('line'), True)},"
-                  title = f"{case.get('classname', '')}::{case.get('name', '')}"
-                  print(
-                      f"::error {location}title={escape(title, True)}::"
-                      f"{escape(message + ' | ' + detail)}"
-                  )
-          PY
       - name: Build source and wheel distributions
         run: python -m build
       - name: Upload test artifacts
