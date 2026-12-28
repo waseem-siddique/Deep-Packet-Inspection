@@ -19,7 +19,7 @@ env/
 *.pcap
 *.pcapng
 *.log
-.mmdb
+*.mmdb
 photo.jpg
 .DS_Store
 Thumbs.db

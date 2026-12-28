@@ -1,0 +1,5 @@
+include README.md
+include requirements.txt
+recursive-include dpi/dashboard/templates *.html
+recursive-include dpi/detection *.yaml
+prune tests

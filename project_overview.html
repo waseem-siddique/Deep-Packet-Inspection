@@ -218,7 +218,7 @@
     <div class="section">
       <h2>Project: Deep Packet Inspection Engine</h2>
       <p>
-        A high-performance network traffic analyzer capable of <strong>live packet capture</strong> and <strong>offline PCAP forensics</strong>. It identifies application‑layer protocols (HTTP, DNS, TLS/SNI, SSH, FTP) and performs <strong>signature‑based threat detection</strong> to spot malware, reverse shells, SQLi, XSS, and command injection. All findings are logged to a structured CSV report.
+        A high-performance network traffic analyzer capable of <strong>live packet capture</strong> and <strong>offline PCAP forensics</strong>. It identifies application‑layer protocols (HTTP, DNS, TLS/SNI, SSH, FTP) and performs <strong>signature‑based threat detection</strong> to spot malware, reverse shells, SQLi, XSS, and command injection. Signature and rule findings are logged to a structured CSV report.
       </p>
       <div class="links">
         <a href="https://github.com/waseem-siddique/Deep-Packet-Inspection/" target="_blank" rel="noopener noreferrer">View Source Code on GitHub</a>
@@ -233,8 +233,8 @@
         <li>Deep protocol parsing – HTTP requests/responses, DNS queries, TLS SNI extraction, SSH, and FTP</li>
         <li>Signature engine detecting SQL Injection, XSS, Command Injection, and Reverse Shell payloads</li>
         <li>Clean, structured CSV logging with timestamps, IPs, protocols, severity levels, and detection details</li>
-        <li>Modular, production‑ready architecture with Docker support and automated unit tests</li>
-        <li>Cross‑platform compatibility (Linux & Windows with Npcap)</li>
+        <li>Modular, testable Python architecture with Docker support and automated unit tests</li>
+        <li>Linux capture support; other platforms depend on Scapy/Npcap</li>
       </ul>
     </div>
 

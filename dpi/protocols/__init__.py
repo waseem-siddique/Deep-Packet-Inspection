@@ -1,8 +1,9 @@
 """Protocol detection modules."""
-from .http import HTTPDetector
+
 from .dns import DNSDetector
-from .tls import TLSDetector
-from .ssh import SSHDetector
 from .ftp import FTPDetector
+from .http import HTTPDetector
+from .ssh import SSHDetector
+from .tls import TLSDetector
 
 __all__ = ["HTTPDetector", "DNSDetector", "TLSDetector", "SSHDetector", "FTPDetector"]
