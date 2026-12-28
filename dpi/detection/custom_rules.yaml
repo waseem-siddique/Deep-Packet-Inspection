@@ -10,10 +10,10 @@ rules:
   - name: "Unencrypted Credentials"
     severity: "HIGH"
     action: "alert"
-    message: "Unencrypted credentials transmitted over HTTP"
+    message: "Unencrypted FTP credentials transmitted"
     conditions:
-      protocol: "HTTP"
-      details: "PASS"
+      protocol: "FTP"
+      command: "PASS"
     logic: "AND"
 
   - name: "Large DNS Query"
@@ -22,6 +22,8 @@ rules:
     message: "Unusually large DNS query detected"
     conditions:
       protocol: "DNS"
+      payload_length:
+        min: 100
     logic: "AND"
 
   - name: "Suspicious Port Activity"

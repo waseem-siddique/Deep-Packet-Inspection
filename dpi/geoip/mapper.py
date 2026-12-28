@@ -1,24 +1,20 @@
+import ipaddress
 import logging
+import os
+from pathlib import Path
 from typing import Dict, Optional
 
 logger = logging.getLogger("DPI")
 
 
 class GeoIPMapper:
-    """Maps IP addresses to geographic locations using MaxMind GeoLite2 database.
-    
-    To enable GeoIP, download the free GeoLite2 City database from:
-    https://dev.maxmind.com/geoip/geolite2-free-geolocation-data
-    
-    Place the .mmdb file in the project root or set GEOIP_DB_PATH.
-    """
+    """Map IP addresses using a MaxMind GeoLite2 City database."""
 
     def __init__(self, db_path: Optional[str] = None):
         self.reader = None
         self.enabled = False
-        
+        db_path = db_path or os.environ.get("GEOIP_DB_PATH")
         if db_path is None:
-            from pathlib import Path
             possible_paths = [
                 Path("GeoLite2-City.mmdb"),
                 Path("geoip/GeoLite2-City.mmdb"),
@@ -28,32 +24,25 @@ class GeoIPMapper:
                 if path.exists():
                     db_path = str(path)
                     break
-
         if db_path:
             try:
                 import geoip2.database
+
                 self.reader = geoip2.database.Reader(db_path)
                 self.enabled = True
-                logger.info(f"GeoIP enabled with database: {db_path}")
+                logger.info("GeoIP enabled with database: %s", db_path)
             except ImportError:
                 logger.warning("geoip2 not installed. Install with: pip install geoip2")
-            except Exception as e:
-                logger.warning(f"Failed to load GeoIP database: {e}")
+            except Exception as exc:
+                logger.warning("Failed to load GeoIP database: %s", exc)
         else:
             logger.info("GeoIP database not found. GeoIP mapping disabled.")
 
     def lookup(self, ip: str) -> Dict[str, str]:
-        """Look up geographic information for an IP address.
-        
-        Returns dict with country, city, latitude, longitude, or empty dict.
-        """
         if not self.enabled or not self.reader:
             return {}
-
-        # Skip private/local IPs
         if self._is_private(ip):
             return {"country": "Private Network", "city": "Local"}
-
         try:
             response = self.reader.city(ip)
             return {
@@ -67,27 +56,19 @@ class GeoIPMapper:
 
     @staticmethod
     def _is_private(ip: str) -> bool:
-        """Check if IP is in a private range."""
         try:
-            parts = ip.split(".")
-            if len(parts) != 4:
-                return False
-            first = int(parts[0])
-            second = int(parts[1])
-            
-            # 10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 127.0.0.0/8
-            if first == 10:
-                return True
-            if first == 172 and 16 <= second <= 31:
-                return True
-            if first == 192 and second == 168:
-                return True
-            if first == 127:
-                return True
-        except Exception:
-            pass
-        return False
+            address = ipaddress.ip_address(ip)
+            return bool(
+                address.is_private
+                or address.is_loopback
+                or address.is_link_local
+                or address.is_reserved
+            )
+        except (ValueError, TypeError):
+            return False
 
     def close(self):
         if self.reader:
             self.reader.close()
+            self.reader = None
+            self.enabled = False

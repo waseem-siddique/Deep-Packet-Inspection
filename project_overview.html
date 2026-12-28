@@ -105,7 +105,7 @@
       <strong>offline PCAP forensics</strong>. It identifies application‑layer protocols 
       (HTTP, DNS, TLS/SNI, SSH, FTP) and performs <strong>signature‑based threat detection</strong>
       to spot malware, reverse shells, SQLi, XSS, and other suspicious activity.
-      All findings are logged to a structured CSV report.
+      Signature and rule findings are logged to a structured CSV report.
     </p>
   </div>
 
@@ -116,8 +116,8 @@
       <li>Deep protocol parsing – HTTP requests/responses, DNS queries, TLS SNI extraction</li>
       <li>Signature engine with 6+ threat signatures (RCE, injection, C2 patterns)</li>
       <li>Clean CSV logging with severity levels</li>
-      <li>Modular, production‑ready OOP architecture</li>
-      <li>Cross‑platform (Linux, Windows with Npcap)</li>
+      <li>Modular, testable Python architecture</li>
+      <li>Linux capture support; other platforms depend on Scapy/Npcap</li>
     </ul>
   </div>
 

@@ -219,6 +219,48 @@
             });
         }
 
+        function appendCell(row, value, className) {
+            const cell = document.createElement('td');
+            cell.textContent = value === undefined || value === null ? '' : String(value);
+            if (className) {
+                cell.className = className;
+            }
+            row.appendChild(cell);
+        }
+
+        function renderAlerts(alerts) {
+            const tbody = document.getElementById('alerts-body');
+            tbody.textContent = '';
+            if (alerts.length === 0) {
+                const row = document.createElement('tr');
+                const cell = document.createElement('td');
+                cell.colSpan = 5;
+                cell.textContent = 'No alerts yet';
+                cell.style.textAlign = 'center';
+                cell.style.color = '#90a4ae';
+                row.appendChild(cell);
+                tbody.appendChild(row);
+                return;
+            }
+            alerts.slice(-20).reverse().forEach(alert => {
+                const row = document.createElement('tr');
+                const timestampParts = alert.timestamp
+                    ? String(alert.timestamp).split('T')
+                    : [];
+                const timestamp = timestampParts.length > 1
+                    ? timestampParts[1].split('.')[0]
+                    : '';
+                appendCell(row, timestamp);
+                appendCell(row, alert.src_ip);
+                appendCell(row, alert.dst_ip);
+                appendCell(row, alert.threat);
+                const severity = String(alert.severity || '');
+                const safeSeverity = severity.toLowerCase().replace(/[^a-z0-9_-]/g, '');
+                appendCell(row, severity, safeSeverity ? `severity-${safeSeverity}` : '');
+                tbody.appendChild(row);
+            });
+        }
+
         function updateStats(data) {
             document.getElementById('packet-count').textContent = data.packets_processed || 0;
             const totalThreats = Object.values(data.threats || {}).reduce((a, b) => a + b, 0);
@@ -244,22 +286,8 @@
             ];
             severityChart.update();
 
-            // Update alerts table
-            const alerts = data.alerts || [];
-            const tbody = document.getElementById('alerts-body');
-            if (alerts.length === 0) {
-                tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:#90a4ae;">No alerts yet</td></tr>';
-            } else {
-                tbody.innerHTML = alerts.slice(-20).reverse().map(a => `
-                    <tr>
-                        <td>${a.timestamp ? a.timestamp.split('T')[1].split('.')[0] : ''}</td>
-                        <td>${a.src_ip || ''}</td>
-                        <td>${a.dst_ip || ''}</td>
-                        <td>${a.threat || ''}</td>
-                        <td class="severity-${(a.severity || '').toLowerCase()}">${a.severity || ''}</td>
-                    </tr>
-                `).join('');
-            }
+            // Build alert rows with textContent so packet/signature data is never HTML.
+            renderAlerts(data.alerts || []);
         }
 
         function startEngine() {

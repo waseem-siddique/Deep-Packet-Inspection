@@ -2,86 +2,76 @@ from scapy.layers.inet import TCP
 
 
 class TLSDetector:
-    """Detects TLS traffic and extracts SNI from ClientHello."""
+    """Detect TLS records and extract SNI from a ClientHello."""
+
+    TLS_CONTENT_TYPES = {0x14, 0x15, 0x16, 0x17}
+    MAX_TLS_RECORD = 18432
 
     @staticmethod
     def detect(packet):
         if not packet.haslayer(TCP):
             return None
-
-        dport = packet[TCP].dport
-        if dport != 443 and dport != 8443:
-            return None
-
         payload = bytes(packet[TCP].payload)
-        if len(payload) < 6:
+        if len(payload) < 5:
             return None
-
-        # Check for TLS ClientHello
-        if payload[0] == 0x16 and payload[5] == 0x01:
-            try:
-                # Basic SNI extraction
-                sni = TLSDetector._extract_sni(payload)
-                if sni:
-                    return {
-                        "protocol": "TLS",
-                        "details": f"SNI: {sni}"
-                    }
-            except Exception:
-                pass
-
-        return {"protocol": "TLS", "details": "Encrypted handshake"}
+        if payload[0] not in TLSDetector.TLS_CONTENT_TYPES or payload[1] != 0x03:
+            return None
+        record_length = int.from_bytes(payload[3:5], "big")
+        if record_length > TLSDetector.MAX_TLS_RECORD:
+            return None
+        if payload[0] == 0x16 and len(payload) >= 9 and payload[5] == 0x01:
+            sni = TLSDetector._extract_sni(payload)
+            details = "SNI: %s" % sni if sni else "TLS ClientHello"
+        else:
+            details = "TLS encrypted traffic"
+        return {"protocol": "TLS", "details": details}
 
     @staticmethod
     def _extract_sni(payload):
-        """Extract Server Name Indication from ClientHello."""
+        """Safely parse the SNI extension from a TLS ClientHello payload."""
         try:
-            # Skip record header (5 bytes) + handshake header (4 bytes)
-            # + client version (2 bytes) + random (32 bytes)
-            offset = 5 + 4 + 2 + 32
-
-            # Skip session ID
-            session_id_len = payload[offset]
-            offset += 1 + session_id_len
-
-            # Skip cipher suites
-            cipher_len = int.from_bytes(payload[offset:offset+2], 'big')
-            offset += 2 + cipher_len
-
-            # Skip compression methods
-            comp_len = payload[offset]
-            offset += 1 + comp_len
-
-            # Extensions
+            # Record header (5), handshake header (4), version (2), random (32).
+            offset = 43
+            if offset >= len(payload):
+                return None
+            session_id_length = payload[offset]
+            offset += 1 + session_id_length
             if offset + 2 > len(payload):
                 return None
-            ext_len = int.from_bytes(payload[offset:offset+2], 'big')
+            cipher_length = int.from_bytes(payload[offset : offset + 2], "big")
+            offset += 2 + cipher_length
+            if offset >= len(payload):
+                return None
+            compression_length = payload[offset]
+            offset += 1 + compression_length
+            if offset + 2 > len(payload):
+                return None
+            extensions_length = int.from_bytes(payload[offset : offset + 2], "big")
             offset += 2
-            end = offset + ext_len
-
-            while offset < end:
-                if offset + 4 > len(payload):
-                    break
-                ext_type = int.from_bytes(payload[offset:offset+2], 'big')
-                ext_data_len = int.from_bytes(payload[offset+2:offset+4], 'big')
+            end = min(offset + extensions_length, len(payload))
+            while offset + 4 <= end:
+                extension_type = int.from_bytes(payload[offset : offset + 2], "big")
+                extension_length = int.from_bytes(
+                    payload[offset + 2 : offset + 4], "big"
+                )
                 offset += 4
-
-                # SNI extension type is 0x0000
-                if ext_type == 0x0000:
-                    if offset + 5 > len(payload):
-                        break
-                    # Skip list length (2) + name type (1) + name length (2)
-                    offset += 2
+                extension_end = offset + extension_length
+                if extension_end > end:
+                    return None
+                if extension_type == 0:
+                    if extension_length < 5 or offset + 5 > extension_end:
+                        return None
+                    offset += 2  # Server name list length.
                     name_type = payload[offset]
                     offset += 1
-                    name_len = int.from_bytes(payload[offset:offset+2], 'big')
+                    name_length = int.from_bytes(payload[offset : offset + 2], "big")
                     offset += 2
-                    sni = payload[offset:offset+name_len].decode('utf-8', errors='ignore')
-                    return sni
-
-                offset += ext_data_len
-
-        except Exception:
+                    if name_type != 0 or offset + name_length > extension_end:
+                        return None
+                    return payload[offset : offset + name_length].decode(
+                        "utf-8", errors="ignore"
+                    )
+                offset = extension_end
+        except (IndexError, TypeError, ValueError):
             pass
-
         return None

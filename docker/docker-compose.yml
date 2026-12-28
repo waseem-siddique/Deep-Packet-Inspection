@@ -1,60 +1,22 @@
-version: '3.8'
-
 services:
   dpi-engine:
     build:
       context: ..
       dockerfile: docker/Dockerfile
     container_name: dpi-engine
+    # Host networking lets libpcap inspect the host interfaces directly.
     network_mode: host
     cap_add:
       - NET_ADMIN
       - NET_RAW
     environment:
-      - DPI_INTERFACE=eth0
-      - DPI_OUTPUT=/app/data/dpi_report.csv
+      DPI_INTERFACE: ${DPI_INTERFACE:-eth0}
+      DPI_OUTPUT: /app/data/dpi_report.csv
+      DPI_DASHBOARD_HOST: ${DPI_DASHBOARD_HOST:-127.0.0.1}
+      DPI_API_HOST: ${DPI_API_HOST:-127.0.0.1}
+      DPI_API_TOKEN: ${DPI_API_TOKEN:-}
     volumes:
       - ../data:/app/data
       - ../dpi/detection/custom_rules.yaml:/app/dpi/detection/custom_rules.yaml
-    command: >
-      -i ${DPI_INTERFACE:-eth0}
-      --dashboard
-      --api
-      -o /app/data/dpi_report.csv
+    command: ["--dashboard", "--api"]
     restart: unless-stopped
-
-  dpi-dashboard:
-    build:
-      context: ..
-      dockerfile: docker/Dockerfile
-    container_name: dpi-dashboard
-    network_mode: host
-    environment:
-      - DPI_INTERFACE=eth0
-    command: >
-      -i ${DPI_INTERFACE:-eth0}
-      --dashboard
-      --dashboard-port 5000
-    ports:
-      - "5000:5000"
-    restart: unless-stopped
-    profiles:
-      - dashboard
-
-  dpi-api:
-    build:
-      context: ..
-      dockerfile: docker/Dockerfile
-    container_name: dpi-api
-    network_mode: host
-    environment:
-      - DPI_INTERFACE=eth0
-    command: >
-      -i ${DPI_INTERFACE:-eth0}
-      --api
-      --api-port 8000
-    ports:
-      - "8000:8000"
-    restart: unless-stopped
-    profiles:
-      - api
